@@ -1,7 +1,7 @@
 {
  "SLWH710": {
   "source": "https://www.ttcx.dot.gov.taipei/cpt/api/TimingPlan/pdf/SLWH710",
-  "data_time": "2026-12-16 03:16:12",
+  "data_time": "2026-12-17 03:16:11",
   "intersection": "南京西路 × 赤峰街 (SLWH710)",
   "wd": [
    [
@@ -440,7 +440,7 @@
  },
  "SLWH610": {
   "source": "https://www.ttcx.dot.gov.taipei/cpt/api/TimingPlan/pdf/SLWH610",
-  "data_time": "2026-12-16 03:16:12",
+  "data_time": "2026-12-17 03:16:11",
   "intersection": "南京西路 × 25 巷 (SLWH610)",
   "wd": [
    [
@@ -963,7 +963,7 @@
  },
  "SLYGU10": {
   "source": "https://www.ttcx.dot.gov.taipei/cpt/api/TimingPlan/pdf/SLYGU10",
-  "data_time": "2026-12-16 03:16:15",
+  "data_time": "2026-12-17 03:16:13",
   "intersection": "承德路一段 × 南京西路 (SLYGU10)",
   "wd": [
    [
