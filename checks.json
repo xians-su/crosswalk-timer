@@ -2689,5 +2689,33 @@
 "len": 95.8,
 "len_plan": 112,
 "status": "unclear"
+},
+{
+"when": "2026-12-22 11:40",
+"x": "chifeng",
+"days": "wd",
+"plan": "04",
+"from": 34200,
+"cycles": 4,
+"clean": 4,
+"len": 68.9,
+"len_plan": 69,
+"err": -0.03,
+"spread": 0.22,
+"agree": 4,
+"fine": true,
+"status": "ok"
+},
+{
+"when": "2026-12-22 11:40",
+"x": "zhongshan",
+"days": "wd",
+"plan": "04",
+"from": 34200,
+"cycles": 4,
+"clean": 0,
+"len": 82.9,
+"len_plan": 112,
+"status": "unclear"
 }
 ]
