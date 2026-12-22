@@ -3,4 +3,5 @@
 set -e; cd "$(dirname "$0")/.."
 node tests/logic.test.mjs
 bash tests/check.test.sh
+bash tests/due.test.sh
 python3 tests/page.test.py

@@ -2,7 +2,7 @@
 """Download the official timing-plan PDF of every crossing in crossings.json and write plans.json
 ({code: plan}). Exits non-zero (so the workflow fails and GitHub notifies) if a layout no longer matches
 what the timetable model assumes: Mon-Fri identical, Sat=Sun, the expected number of phases summing to the cycle."""
-import json, os, re, subprocess, sys, tempfile, urllib.request
+import datetime, json, os, re, subprocess, sys, tempfile, urllib.request
 D = os.path.dirname(os.path.abspath(__file__))
 URL = 'https://www.ttcx.dot.gov.taipei/cpt/api/TimingPlan/pdf/'
 PLAN = re.compile(r'(?:^|\s)(\d{2})\s+(\d{2,3})\s+(\d{1,3})\s+(\d)\s+([0-9A-F]{2})\s+((?:\d+\s*)+)$')
@@ -63,3 +63,6 @@ if __name__ == '__main__':
     if changed: json.dump(new, open(f'{D}/plans.json', 'w'), ensure_ascii=False, indent=1)
     if content_changed and old:      # a new official plan invalidates earlier camera corrections (not on the very first run)
         json.dump({}, open(f'{D}/calib.json', 'w')); print('camera corrections reset')
+        # ... and asks for a camera check in every weekday band during the next 7 days (see due.py)
+        today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date().isoformat()
+        json.dump({'from': today, 'why': 'official timetable changed'}, open(f'{D}/recheck.json', 'w'), ensure_ascii=False)
