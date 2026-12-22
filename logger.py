@@ -30,28 +30,55 @@ def counts(im, roi):
     yl = int((lit & (H >= 12) & (H <= 35)).sum())
     return g, r, yl
 
+WRAP = 2 ** 33 / 90000          # MPEG-TS timestamps (90 kHz, 33 bits) wrap every 26.5 hours
+
+def pts_list(b):
+    """Presentation times (s) of the video frames in an MPEG-TS segment, in display order: one PES packet per frame."""
+    out = []
+    for i in range(0, len(b) - 187, 188):
+        p = b[i:i+188]
+        if p[0] != 0x47 or not p[1] & 0x40 or not p[3] & 0x10: continue      # sync byte, start of a PES packet, has payload
+        j = 4 + (1 + p[4] if p[3] & 0x20 else 0)
+        if p[j:j+3] != b'\x00\x00\x01' or not 0xE0 <= p[j+3] <= 0xEF or not p[j+7] & 0x80: continue   # video stream with a PTS
+        q = p[j+9:j+14]
+        out.append((((q[0] >> 1) & 7) << 30 | q[1] << 22 | (q[2] >> 1) << 15 | q[3] << 7 | q[4] >> 1) / 90000)
+    return sorted(out)
+
+def frames(data, tmp):
+    """Decoded 720x480 frames of one segment, each with its presentation time (s)."""
+    open(tmp, 'wb').write(data); c = cv2.VideoCapture(tmp); ims = []
+    while True:
+        ok, im = c.read()
+        if not ok: break
+        ims.append(im)
+    c.release(); ts = pts_list(data)
+    if len(ts) != len(ims) and ts: ts = [ts[0] + k / 10 for k in range(len(ims))]   # should not happen; 10 frames a second
+    return [(t, im) for t, im in zip(ts, ims) if im.shape[:2] == (480, 720)]
+
+def segments(pl):
+    """Segment numbers listed in the playlist (the camera server sends MPEG-TS parts of about 3 s since 2026-12-01)."""
+    return [int(n) for n in re.findall(r'\nlive(\d+)\.ts', pl)]
+
 def main(minutes=None, out=None):
-    init, init_t, seen = None, 0, None
-    tmp = (out + '.mp4') if out else os.path.join(D, 't.mp4')
+    """Coarse: about one frame a second, stamped from the moment the newest segment was downloaded."""
+    seen = None
+    tmp = (out + '.ts') if out else os.path.join(D, 't.ts')
     t_end = time.time() + minutes * 60 if minutes else None
     if not out: os.makedirs(D, exist_ok=True)      # the data/ folder is not part of the repository
     while t_end is None or time.time() < t_end:
         t0 = time.time()
         try:
-            if init is None or t0 - init_t > 600:
-                init, init_t = get(B + '/init.mp4'), t0
-            pl = get(B + '/live.m3u8').decode()
-            parts = re.findall(r'URI="(live(\d+)\.(\d)\.mp4)",INDEPENDENT=YES', pl)
-            name, seg, _ = parts[-1]
+            seg = segments(get(B + '/live.m3u8').decode())[-1]
             if seg != seen:
                 seen = seg
-                data = get(B + '/' + name)
-                ts = time.time()
-                open(tmp, 'wb').write(init + data)
-                c = cv2.VideoCapture(tmp); ok, im = c.read(); c.release()
-                if ok and im.shape[:2] == (480, 720):
-                    now = datetime.datetime.fromtimestamp(ts, TZ)
-                    row = [f'{ts:.2f}', now.strftime('%H:%M:%S'), seg]
+                fr = frames(get(B + f'/live{seg}.ts'), tmp); dl = time.time()
+                if not fr: print(time.strftime('%F %T'), 'decode fail', flush=True)
+                end = fr[-1][0] + 0.1 if fr else 0; last = None
+                for pts, im in fr:
+                    ts = dl - (end - pts)                         # newest frame = moment of download, as before the format change
+                    if last is not None and ts - last < 0.95: continue
+                    last = ts; now = datetime.datetime.fromtimestamp(ts, TZ)
+                    row = [f'{ts:.2f}', now.strftime('%H:%M:%S'), str(seg)]
                     for k in ROIS:
                         row += map(str, counts(im, ROIS[k]))
                     with open(out or os.path.join(D, now.strftime('%Y%m%d') + '.csv'), 'a') as f:
@@ -64,23 +91,23 @@ def main(minutes=None, out=None):
                                     [cv2.IMWRITE_JPEG_QUALITY, 85])
                         if now.minute % 10 == 0 and now.second < 2:
                             cv2.imwrite(os.path.join(D, 'crops', now.strftime('%Y%m%d/full_%H%M.jpg')), im)
-                else:
-                    print(time.strftime('%F %T'), 'decode fail', ok, flush=True)
         except Exception as e:
             print(time.strftime('%F %T'), 'err', repr(e)[:120], flush=True)
-            init = None; time.sleep(2)
+            time.sleep(2)
         time.sleep(max(0.05, 0.5 - (time.time() - t0)))
 
 def fine(minutes, out):
-    """Fine sampling for the scheduled check: every 1-second segment, all 10 frames, timed on the stream's own media clock.
+    """Fine sampling for the scheduled check: every segment, all 10 frames a second, timed on the stream's own media clock.
 
     Why not simply stamp each frame with the time it was downloaded: download and decode times wander by a second or more.
-    The stream carries a steady media clock (tfdt, 90 kHz), so each frame's position on that clock is exact to 0.1 s.
+    The stream carries a steady media clock (MPEG-TS PTS, 90 kHz), so each frame's position on that clock is exact.
     Media time is tied to wall time by the smallest value of (moment the request was sent - media time of the segment's end)
     seen so far: that is the segment we asked for the instant it appeared, so what is left is only the camera-to-server
     delay, a constant that check.py removes as BIAS. Using the moment the request was *sent* keeps the result the same
-    whether the sampler runs next to the camera server or on another continent."""
-    import http.client, struct
+    whether the sampler runs next to the camera server or on another continent.
+    Until 2026-12-01 the server sent 1-second fMP4 parts (init.mp4 + liveN.mp4, media time from tfdt); now ~3-second
+    MPEG-TS parts (liveN.ts). Segments are complete when first served (checked 2026-12-22)."""
+    import http.client
     host, path = B.split('/')[2], '/' + '/'.join(B.split('/')[3:]) + '/'
     conn = [None]
     def req(name):
@@ -94,51 +121,48 @@ def fine(minutes, out):
                 except Exception: pass
                 conn[0] = None
         return 0, b'', time.time()
-    def tfdt(b):
-        i = b.find(b'tfdt'); v = b[i + 4]
-        return (struct.unpack('>Q', b[i+8:i+16])[0] if v == 1 else struct.unpack('>I', b[i+8:i+12])[0]) / 90000
     def newest():
-        st, pl, _ = req('live.m3u8'); nums = re.findall(r'\nlive(\d+)\.mp4', pl.decode()) if st == 200 else []
-        return int(nums[-1]) if nums else None
-    st, init, _ = req('init.mp4'); assert st == 200, 'camera stream not reachable'
-    n = newest(); assert n is not None, 'camera playlist is empty'
-    t_end = time.time() + minutes * 60; tmp = out + '.mp4'; f = open(out, 'w')
-    off, held, misses, segs, frames = None, [], 0, 0, 0
+        st, pl, _ = req('live.m3u8'); nums = segments(pl.decode()) if st == 200 else []
+        return nums[-1] if nums else None
+    st, pl, _ = req('live.m3u8'); assert st == 200, f'camera playlist not reachable (HTTP {st})'
+    n = newest(); assert n is not None, 'camera playlist lists no .ts segments (stream format changed again?)'
+    t_end = time.time() + minutes * 60; tmp = out + '.ts'; f = open(out, 'w')
+    off, held, misses, segs, nframes, first = None, [], 0, 0, 0, None
     def write(rows):
         for media, seg, cs in rows:
             ts = media + off; now = datetime.datetime.fromtimestamp(ts, TZ)
             f.write(','.join([f'{ts:.2f}', now.strftime('%H:%M:%S'), str(seg)] + [str(v) for v in cs]) + '\n')
     while time.time() < t_end:
-        st, data, sent = req(f'live{n}.mp4')
+        st, data, sent = req(f'live{n}.ts')
         if st != 200 or len(data) < 2000:
             misses += 1; time.sleep(0.1)
-            if misses > 50:                               # fell out of the window, or the numbering restarted
+            if misses > 100:                              # fell out of the window, or the numbering restarted
                 m = newest(); n = m if m is not None else n; misses = 0
             continue
-        misses = 0; t0 = tfdt(data); lag = sent - (t0 + 1.0)
-        open(tmp, 'wb').write(init + data); c = cv2.VideoCapture(tmp); k = 0; rows = []
-        while True:
-            ok, im = c.read()
-            if not ok: break
-            if im.shape[:2] == (480, 720): rows.append((t0 + k / 10, n, [v for r in ROIS.values() for v in counts(im, r)]))
-            k += 1
-        c.release(); segs += 1; frames += len(rows); n += 1
+        misses = 0; fr = frames(data, tmp)
+        if not fr: n += 1; continue
+        if first is None: first = fr[0][0]
+        fr = [(t + WRAP if t < first - WRAP / 2 else t, im) for t, im in fr]      # a run that crosses the 26.5-hour wrap
+        lag = sent - (fr[-1][0] + 0.1)
+        rows = [(t, n, [v for r in ROIS.values() for v in counts(im, r)]) for t, im in fr]
+        segs += 1; nframes += len(rows); n += 1
         if off is None:                                   # hold the first minute, then stamp it with the best offset seen
             held.append((lag, rows))
-            if len(held) >= 60:
+            if sum(len(rs) for _, rs in held) >= 600:
                 off = min(l for l, _ in held)
                 for _, rs in held: write(rs)
                 held = []
         else:
             off = min(off, lag); write(rows)
-        if segs % 30 == 0: f.flush()
+        if segs % 10 == 0: f.flush()
     if off is None and held:
         off = min(l for l, _ in held)
         for _, rs in held: write(rs)
     f.close()
     try: os.remove(tmp)
     except OSError: pass
-    print(f'{frames} frames from {segs} segments')
+    print(f'{nframes} frames from {segs} segments')
+    assert nframes > 0, 'no frames decoded from the camera stream'
 
 if __name__ == '__main__':
     # logger.py MINUTES OUT.csv         -> fine sampling for MINUTES (what the scheduled check runs)
