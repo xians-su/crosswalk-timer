@@ -2893,5 +2893,37 @@
 "len": 70.3,
 "len_plan": 112,
 "status": "unclear"
+},
+{
+"when": "2026-12-29 19:35",
+"x": "chifeng",
+"days": "wd",
+"plan": "11",
+"from": 61200,
+"cycles": 3,
+"clean": 3,
+"len": 82.0,
+"len_plan": 82,
+"err": 0.05,
+"spread": 0.0,
+"agree": 2,
+"fine": true,
+"status": "unclear"
+},
+{
+"when": "2026-12-29 19:35",
+"x": "zhongshan",
+"days": "wd",
+"plan": "11",
+"from": 61200,
+"cycles": 3,
+"clean": 3,
+"len": 107.8,
+"len_plan": 113,
+"err": 0.13,
+"spread": 0.12,
+"agree": 3,
+"fine": true,
+"status": "ok"
 }
 ]
