@@ -1,7 +1,7 @@
 {
  "SLWH710": {
   "source": "https://www.ttcx.dot.gov.taipei/cpt/api/TimingPlan/pdf/SLWH710",
-  "data_time": "2026-12-28 03:16:13",
+  "data_time": "2026-12-29 03:16:15",
   "intersection": "南京西路 × 赤峰街 (SLWH710)",
   "wd": [
    [
@@ -440,7 +440,7 @@
  },
  "SLWH610": {
   "source": "https://www.ttcx.dot.gov.taipei/cpt/api/TimingPlan/pdf/SLWH610",
-  "data_time": "2026-12-28 03:16:13",
+  "data_time": "2026-12-29 03:16:15",
   "intersection": "南京西路 × 25 巷 (SLWH610)",
   "wd": [
    [
@@ -518,7 +518,7 @@
    "01": {
     "cycle": 120,
     "offset": 0,
-    "type": "AD",
+    "type": "A1",
     "p": [
      56,
      30,
@@ -555,7 +555,7 @@
    "02": {
     "cycle": 200,
     "offset": 185,
-    "type": "AD",
+    "type": "A1",
     "p": [
      93,
      45,
@@ -592,7 +592,7 @@
    "03": {
     "cycle": 150,
     "offset": 140,
-    "type": "AD",
+    "type": "A1",
     "p": [
      65,
      45,
@@ -629,7 +629,7 @@
    "04": {
     "cycle": 200,
     "offset": 180,
-    "type": "AD",
+    "type": "A1",
     "p": [
      100,
      40,
@@ -666,7 +666,7 @@
    "05": {
     "cycle": 120,
     "offset": 0,
-    "type": "AD",
+    "type": "A1",
     "p": [
      58,
      30,
@@ -703,7 +703,7 @@
    "06": {
     "cycle": 90,
     "offset": 0,
-    "type": "AD",
+    "type": "A1",
     "p": [
      40,
      25,
@@ -740,7 +740,7 @@
    "07": {
     "cycle": 150,
     "offset": 145,
-    "type": "AD",
+    "type": "A1",
     "p": [
      55,
      45,
@@ -777,7 +777,7 @@
    "08": {
     "cycle": 180,
     "offset": 171,
-    "type": "AD",
+    "type": "A1",
     "p": [
      79,
      47,
@@ -814,7 +814,7 @@
    "09": {
     "cycle": 200,
     "offset": 156,
-    "type": "AD",
+    "type": "A1",
     "p": [
      101,
      43,
@@ -851,7 +851,7 @@
    "11": {
     "cycle": 200,
     "offset": 165,
-    "type": "AD",
+    "type": "A1",
     "p": [
      99,
      45,
@@ -888,7 +888,7 @@
    "12": {
     "cycle": 150,
     "offset": 140,
-    "type": "AD",
+    "type": "A1",
     "p": [
      55,
      45,
@@ -925,7 +925,7 @@
    "13": {
     "cycle": 150,
     "offset": 140,
-    "type": "AD",
+    "type": "A1",
     "p": [
      65,
      45,
@@ -963,7 +963,7 @@
  },
  "SLYGU10": {
   "source": "https://www.ttcx.dot.gov.taipei/cpt/api/TimingPlan/pdf/SLYGU10",
-  "data_time": "2026-12-28 03:16:16",
+  "data_time": "2026-12-29 03:16:17",
   "intersection": "承德路一段 × 南京西路 (SLYGU10)",
   "wd": [
    [
