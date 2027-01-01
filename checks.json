@@ -2985,5 +2985,33 @@
 "agree": 5,
 "fine": true,
 "status": "ok"
+},
+{
+"when": "2027-01-01 17:25",
+"x": "chifeng",
+"days": "wd",
+"plan": "11",
+"from": 61200,
+"cycles": 5,
+"clean": 5,
+"len": 82.0,
+"len_plan": 82,
+"err": 29.68,
+"spread": 0.0,
+"agree": 1,
+"fine": true,
+"status": "unclear"
+},
+{
+"when": "2027-01-01 17:25",
+"x": "zhongshan",
+"days": "wd",
+"plan": "11",
+"from": 61200,
+"cycles": 5,
+"clean": 0,
+"len": 101.4,
+"len_plan": 113,
+"status": "mismatch"
 }
 ]
